@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { User, Mail, Leaf, Copy, Check, Pencil, Save, X, Cpu } from 'lucide-react';
+import { User, Mail, Leaf, Copy, Check, Pencil, Save, X, Cpu, MapPin, LocateFixed } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
 
@@ -9,16 +9,32 @@ const Profile = () => {
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [locating, setLocating] = useState(false);
   const [form, setForm] = useState({
-    name:     user?.name     || '',
-    farmName: user?.farmName || '',
-    email:    user?.email    || '',
+    name:      user?.name     || '',
+    farmName:  user?.farmName || '',
+    email:     user?.email    || '',
+    latitude:  user?.latitude  ?? '',
+    longitude: user?.longitude ?? '',
   });
 
   const copyId = () => {
     navigator.clipboard.writeText(user?.id || '');
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const detectLocation = () => {
+    if (!navigator.geolocation) { setError('Geolocation not supported on this device'); return; }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setForm(f => ({ ...f, latitude: pos.coords.latitude.toFixed(4), longitude: pos.coords.longitude.toFixed(4) }));
+        setLocating(false);
+      },
+      () => { setError('Could not get your location — allow location access or type coordinates manually'); setLocating(false); },
+      { timeout: 10000 }
+    );
   };
 
   const handleSave = async () => {
@@ -28,6 +44,8 @@ const Profile = () => {
       const { data } = await api.put('/api/auth/profile', {
         name:     form.name,
         farmName: form.farmName,
+        latitude:  form.latitude,
+        longitude: form.longitude,
       });
       // Update auth context with new user data
       localStorage.setItem('user', JSON.stringify(data.user));
@@ -100,6 +118,27 @@ const Profile = () => {
         <Field icon={User}  label="Full Name"  value={user?.name}     editable field="name" />
         <Field icon={Leaf}  label="Farm Name"  value={user?.farmName} editable field="farmName" />
         <Field icon={Mail}  label="Email"      value={user?.email}    editable={false} />
+        <Field icon={MapPin} label="Latitude"  value={user?.latitude ?? 'Not set'}  editable field="latitude" />
+        <Field icon={MapPin} label="Longitude" value={user?.longitude ?? 'Not set'} editable field="longitude" />
+        {editing && (
+          <button
+            onClick={detectLocation}
+            disabled={locating}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-slate-800 text-slate-200 rounded-lg text-sm font-medium hover:bg-slate-700 disabled:opacity-60 transition-colors"
+          >
+            <LocateFixed className="w-4 h-4" />
+            {locating ? 'Detecting location...' : 'Use My Current Location'}
+          </button>
+        )}
+      </div>
+
+      {/* Farm location for weather-based irrigation */}
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+        <h2 className="font-semibold text-slate-700 mb-1">Weather-Based Irrigation</h2>
+        <p className="text-slate-500 text-sm">
+          Your farm coordinates power weather-aware irrigation advice (rain postponement, heat and humidity adjustments).
+          {!user?.latitude && !user?.longitude && ' Edit your profile above and set them to enable it.'}
+        </p>
       </div>
 
       {/* Device ID section */}

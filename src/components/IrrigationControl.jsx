@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api';
-import { SlidersHorizontal, Zap, BarChart2, Sprout, AlertTriangle, Droplets, Loader2 } from 'lucide-react';
+import { SlidersHorizontal, Zap, BarChart2, Sprout, AlertTriangle, Droplets, Loader2, CloudSun, Umbrella } from 'lucide-react';
 
 const IrrigationControl = ({ socket }) => {
   const [sensors, setSensors] = useState([]);
@@ -9,10 +9,14 @@ const IrrigationControl = ({ socket }) => {
   const [isIrrigating, setIsIrrigating] = useState({});
   const [irrigationHistory, setIrrigationHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [weatherAdvice, setWeatherAdvice] = useState(null);
+  const [weatherMissing, setWeatherMissing] = useState(false);
+  const [pendingForce, setPendingForce] = useState(null); // { plantRow, duration }
 
   useEffect(() => {
     fetchSensors();
     fetchIrrigationHistory();
+    fetchWeatherAdvice();
 
     socket.on('irrigationStarted', (data) => {
       setIsIrrigating(prev => ({ ...prev, [data.plantRow]: true }));
@@ -47,19 +51,37 @@ const IrrigationControl = ({ socket }) => {
     }
   };
 
-  const startIrrigation = async (plantRow, customDuration = duration) => {
+  const fetchWeatherAdvice = async () => {
+    try {
+      const response = await api.get('/api/weather');
+      setWeatherAdvice(response.data?.advice || null);
+      setWeatherMissing(false);
+    } catch (error) {
+      if (error.response?.data?.locationMissing) setWeatherMissing(true);
+      else console.error('Weather unavailable:', error.message);
+    }
+  };
+
+  const startIrrigation = async (plantRow, customDuration = duration, force = false) => {
     try {
       await api.post('/api/irrigation/start', {
         plantRow,
         duration: customDuration,
-        triggeredBy: 'User'
+        triggeredBy: 'User',
+        force,
       });
-      
+
       setSelectedRow('');
       setDuration(5);
+      setPendingForce(null);
     } catch (error) {
-      console.error('Error starting irrigation:', error);
-      alert('Failed to start irrigation');
+      // Rain expected — offer the user an explicit override
+      if (error.response?.status === 409 && error.response?.data?.postponed) {
+        setPendingForce({ plantRow, duration: customDuration, message: error.response.data.message });
+      } else {
+        console.error('Error starting irrigation:', error);
+        alert('Failed to start irrigation');
+      }
     }
   };
 
@@ -103,6 +125,76 @@ const IrrigationControl = ({ socket }) => {
         <h1 className="text-4xl font-bold text-slate-800 mb-2">Irrigation Control</h1>
         <p className="text-slate-600">Manage water distribution across your plant rows</p>
       </div>
+
+      {/* Weather advisory */}
+      {weatherMissing && (
+        <div className="bg-white/90 border border-slate-200 rounded-2xl p-4 flex items-center gap-3">
+          <CloudSun className="w-5 h-5 text-green-500 flex-shrink-0" />
+          <p className="text-sm text-slate-600">
+            Set your farm location on the <span className="font-medium text-slate-800">Profile</span> page to get rain-aware irrigation advice.
+          </p>
+        </div>
+      )}
+      {weatherAdvice && (
+        <div className={`rounded-2xl p-4 border ${
+          weatherAdvice.decision === 'postpone'
+            ? 'bg-amber-50 border-amber-200'
+            : weatherAdvice.decision === 'skip'
+            ? 'bg-white/90 border-slate-200'
+            : 'bg-green-50 border-green-200'
+        }`}>
+          <div className="flex items-start gap-3">
+            {weatherAdvice.decision === 'postpone'
+              ? <Umbrella className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              : <CloudSun className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />}
+            <div>
+              <p className="text-sm font-semibold text-slate-800">
+                {weatherAdvice.decision === 'postpone'
+                  ? 'Weather advisory — irrigation postponed'
+                  : weatherAdvice.decision === 'irrigate' || weatherAdvice.decision === 'irrigate-short'
+                  ? 'Weather advisory — irrigation recommended'
+                  : 'Weather advisory — no irrigation needed'}
+              </p>
+              <p className="text-sm text-slate-600 mt-1">{weatherAdvice.reason}</p>
+              {(weatherAdvice.adjustments || []).map((note, i) => (
+                <p key={i} className="text-xs text-slate-500 mt-1">• {note}</p>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Rain override confirmation */}
+      {pendingForce && (
+        <div className="fixed inset-0 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)', zIndex: 60 }}>
+          <div className="bg-white rounded-2xl p-6 w-full" style={{ maxWidth: '28rem' }}>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
+                <Umbrella className="w-5 h-5 text-amber-600" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800">Irrigate anyway?</h3>
+            </div>
+            <p className="text-sm text-slate-600 mb-1">{pendingForce.message}</p>
+            <p className="text-xs text-slate-500 mb-6">
+              Skipping irrigation now saves water. Continue only if you know the sensor reading is wrong or the crop is under stress.
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setPendingForce(null)}
+                className="flex-1 px-4 py-2 bg-slate-200 text-slate-700 rounded-lg font-medium hover:bg-slate-300 transition-colors"
+              >
+                Skip Irrigation
+              </button>
+              <button
+                onClick={() => startIrrigation(pendingForce.plantRow, pendingForce.duration, true)}
+                className="flex-1 px-4 py-2 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 transition-colors"
+              >
+                Irrigate Anyway
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Control Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

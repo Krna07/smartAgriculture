@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import api from "../api";
 import SensorChart from "./SensorChart";
+import Chatbot from "./Chatbot";
+import WeatherPanel from "./WeatherPanel";
 import { Waves, Zap, Droplets, AlertTriangle, MapPin, Clock, History, Target } from "lucide-react";
 
 const THRESHOLD = 50; // target moisture %
@@ -175,6 +177,9 @@ const Dashboard = ({ socket, user }) => {
           </DataCard>
         </div>
 
+        {/* WEATHER-BASED IRRIGATION ADVICE */}
+        <WeatherPanel />
+
         {/* THRESHOLD MONITOR */}
         <ThresholdMonitor />
 
@@ -254,6 +259,7 @@ const Dashboard = ({ socket, user }) => {
 
         </div>
       </div>
+      <Chatbot sensors={sensors} />
     </div>
   );
 };
