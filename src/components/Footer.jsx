@@ -1,5 +1,9 @@
-import { Leaf, Mail, Github, Instagram, Twitter, Cpu, Wifi, Database, Shield } from 'lucide-react';
+import { Leaf, Mail, Github, Instagram, Twitter, Cpu, Wifi, Database, Shield, Smartphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
+
+// Replace this with your actual Google Drive direct download link
+// Format: https://drive.google.com/uc?export=download&id=YOUR_FILE_ID
+const APK_DOWNLOAD_URL = 'https://drive.google.com/uc?export=download&id=1dE5UDba1MTznSNJZMl8P_oP5VdZDVqSN';
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -101,6 +105,19 @@ export default function Footer() {
                   <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse inline-block" />
                   All systems operational
                 </span>
+              </li>
+              {/* Android APK download */}
+              <li className="pt-1">
+                <a
+                  href={APK_DOWNLOAD_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 px-3 py-2 bg-green-500 hover:bg-green-400 text-black text-xs font-bold rounded-lg transition-colors w-fit"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  Download Android App
+                </a>
+                <p className="text-slate-600 text-xs mt-1.5">Android 7.0+ required</p>
               </li>
             </ul>
           </div>

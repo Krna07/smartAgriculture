@@ -3,6 +3,8 @@
   "appName": "Sirri",
   "webDir": "dist",
   "server": {
+    "url": "https://smartirrigation03.netlify.app",
+    "cleartext": false,
     "androidScheme": "https"
   }
 }
