@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { User, Mail, Leaf, Copy, Check, Pencil, Save, X, Cpu, MapPin, LocateFixed } from 'lucide-react';
+import { User, Mail, Leaf, Copy, Check, Pencil, Save, X, Cpu, MapPin, LocateFixed, Bell, BellOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
+import { usePushNotifications } from '../hooks/usePushNotifications';
 
 const Profile = () => {
   const { user, login } = useAuth();
+  const { supported, subscribed, loading: pushLoading, subscribe, unsubscribe } = usePushNotifications();
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -140,6 +142,33 @@ const Profile = () => {
           {!user?.latitude && !user?.longitude && ' Edit your profile above and set them to enable it.'}
         </p>
       </div>
+
+      {/* Push notifications */}
+      {supported && (
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+          <h2 className="font-semibold text-slate-700 mb-1">Push Notifications</h2>
+          <p className="text-slate-500 text-sm mb-4">
+            Get alerts on your phone even when the app is closed — low moisture, sensor offline, irrigation events.
+          </p>
+          <button
+            onClick={subscribed ? unsubscribe : subscribe}
+            disabled={pushLoading}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 ${
+              subscribed
+                ? 'bg-red-50 text-red-600 hover:bg-red-100 border border-red-200'
+                : 'bg-green-500 text-white hover:bg-green-600'
+            }`}
+          >
+            {subscribed ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+            {pushLoading ? 'Please wait...' : subscribed ? 'Disable Push Notifications' : 'Enable Push Notifications'}
+          </button>
+          {subscribed && (
+            <p className="text-xs text-green-600 mt-2 flex items-center gap-1">
+              <Check className="w-3.5 h-3.5" /> Push notifications are active
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Device ID section */}
       <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">

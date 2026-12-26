@@ -3,6 +3,7 @@ import api from "../api";
 import SensorChart from "./SensorChart";
 import Chatbot from "./Chatbot";
 import WeatherPanel from "./WeatherPanel";
+import WaterUsage from "./WaterUsage";
 import { Waves, Zap, Droplets, AlertTriangle, MapPin, Clock, History, Target } from "lucide-react";
 
 const THRESHOLD = 50; // target moisture %
@@ -179,6 +180,9 @@ const Dashboard = ({ socket, user }) => {
 
         {/* WEATHER-BASED IRRIGATION ADVICE */}
         <WeatherPanel />
+
+        {/* WATER USAGE TRACKER */}
+        <WaterUsage />
 
         {/* THRESHOLD MONITOR */}
         <ThresholdMonitor />

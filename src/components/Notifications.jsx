@@ -14,12 +14,18 @@ const Notifications = ({ notifications, setNotifications }) => {
     }
   };
 
-  const clearAll = () => {
-    setNotifications([]);
+  const clearAll = async () => {
+    try {
+      await api.delete('/api/notifications');
+      setNotifications([]);
+    } catch { setNotifications([]); }
   };
 
-  const markAllAsRead = () => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  const markAllAsRead = async () => {
+    try {
+      await api.patch('/api/notifications/read-all');
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    } catch { setNotifications(prev => prev.map(n => ({ ...n, read: true }))); }
   };
 
   const getNotificationIcon = (type) => {

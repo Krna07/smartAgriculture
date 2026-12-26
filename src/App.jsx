@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import io from 'socket.io-client';
-import { LayoutDashboard, Radio, Droplets, Bell, Leaf, LogOut, User, BookOpen, UserCircle } from 'lucide-react';
+import { LayoutDashboard, Radio, Droplets, Bell, Leaf, LogOut, User, BookOpen, UserCircle, CalendarClock } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
@@ -12,6 +12,7 @@ import SensorData from './components/SensorData';
 import Notifications from './components/Notifications';
 import LearnPanel from './components/LearnPanel';
 import Profile from './pages/Profile';
+import Schedules from './pages/Schedules';
 import './App.css';
 import Footer from './components/Footer';
 
@@ -89,6 +90,7 @@ function AppLayout() {
             <NavLink to="/" icon={LayoutDashboard}>Dashboard</NavLink>
             <NavLink to="/sensors" icon={Radio}>Sensors</NavLink>
             <NavLink to="/irrigation" icon={Droplets}>Irrigation</NavLink>
+            <NavLink to="/schedules" icon={CalendarClock}>Schedules</NavLink>
             <div className="relative">
               <NavLink to="/notifications" icon={Bell}>Notifications</NavLink>
               {unreadCount > 0 && <div className="notification-badge">{unreadCount}</div>}
@@ -125,6 +127,7 @@ function AppLayout() {
           <Route path="/" element={<Dashboard socket={socket} user={user} />} />
           <Route path="/sensors" element={<SensorData socket={socket} />} />
           <Route path="/irrigation" element={<IrrigationControl socket={socket} />} />
+          <Route path="/schedules" element={<Schedules />} />
           <Route path="/notifications" element={<Notifications notifications={notifications} setNotifications={setNotifications} />} />
           <Route path="/profile" element={<Profile />} />
         </Routes>
@@ -139,6 +142,7 @@ function AppLayout() {
           <MobileNavLink to="/" icon={LayoutDashboard} label="Home" />
           <MobileNavLink to="/sensors" icon={Radio} label="Sensors" />
           <MobileNavLink to="/irrigation" icon={Droplets} label="Irrigate" />
+          <MobileNavLink to="/schedules" icon={CalendarClock} label="Schedule" />
           <div className="relative">
             <MobileNavLink to="/notifications" icon={Bell} label="Alerts" />
             {unreadCount > 0 && (
